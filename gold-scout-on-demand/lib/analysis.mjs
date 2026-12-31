@@ -24,7 +24,7 @@ export function analyze(samples, {now=Date.now(), riskLimit=1.5, cost=0.30, ounc
 }
 export function analyzeBars({m1=[],m5=[],m15=[],h1=[]},last,
   {now=Date.now(),riskLimit=1.5,cost=0.30,ounces=1,newsReady=false,blocked=false}={}) {
-  const fresh=!!last && now-last.time>=-10000 && now-last.time<=90000;
+  const fresh=!!last && last.kind!=='candle_close' && now-last.time>=-10000 && now-last.time<=90000;
   const base={status:'wait', fresh, counts:{m1:m1.length,m5:m5.length,m15:m15.length,h1:h1.length},
     reason:'الشموع المتاحة غير كافية للتحليل أو توجد فجوات فيها', levels:null, trade:null};
   if (!fresh) return {...base,status:'stale',reason:'السعر غير حديث أو غير متاح'};

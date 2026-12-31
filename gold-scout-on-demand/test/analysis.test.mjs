@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyze,candles} from '../lib/analysis.mjs';
+import {analyze,analyzeBars,candles} from '../lib/analysis.mjs';
 import {parseBls,parseFeed,parseFomc,newsBlocked} from '../lib/news.mjs';
 test('empty and stale prices never yield a signal',()=>{
   assert.equal(analyze([]).status,'stale');
   assert.equal(analyze([{time:1,price:3000}],{now:1000000,newsReady:true}).status,'stale');
+});
+test('a candle close cannot confirm a current quote',()=>{
+  const now=Date.UTC(2026,11,30,12,0,10);
+  assert.equal(analyzeBars({}, {time:now,price:3000,kind:'candle_close'}, {now,newsReady:true}).status,'stale');
 });
 test('candles exclude open bars and do not bridge gaps',()=>{
   const samples=[0,1,3,4].map(i=>({time:i*60000+1000,price:100+i}));

@@ -32,12 +32,32 @@ export async function getMarket(apiKey,getJson,now=Date.now()) {
   const params=new URLSearchParams({symbol:'XAU/USD',interval:'1min',outputsize:'720',timezone:'UTC',apikey:apiKey});
   const data=await getJson('https://api.twelvedata.com/time_series?'+params);
   if(data.status==='error'||!Array.isArray(data.values))throw Error('Market data unavailable');
-  return marketFromMinutes(parseMinuteSeries(data.values,now),now);
+  const market=marketFromMinutes(parseMinuteSeries(data.values,now),now);
+  if(!market.quote)return market;
+  const quoteParams=new URLSearchParams({symbol:'XAU/USD',timezone:'UTC',apikey:apiKey});
+  try{
+    const latest=await getJson('https://api.twelvedata.com/quote?'+quoteParams);
+    const quote=parseLatestQuote(latest);
+    if(quote)market.quote=quote;
+  }catch{/* Keep the closed candle for display only. */}
+  return market;
+}
+export function parseLatestQuote(data){
+  if(!data||data.status==='error')return null;
+  const price=Number(data.close),raw=data.last_update_at;
+  let time=NaN;
+  if(typeof raw==='number'||(typeof raw==='string'&&/^\d{10,13}$/.test(raw))){
+    const n=Number(raw);time=n<1e12?n*1000:n;
+  }else if(typeof raw==='string'&&raw){
+    const iso=raw.trim().replace(' ','T');
+    time=Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso)?iso:iso+'Z');
+  }
+  return Number.isFinite(price)&&price>0&&Number.isFinite(time)?{price,time,kind:'live'}:null;
 }
 export function marketFromMinutes(m1,now=Date.now()){
   const bars=Object.fromEntries(intervals.map(n=>[({1:'m1',5:'m5',15:'m15',60:'h1'})[n],aggregateBars(m1,n,now)]));
   const last=m1.at(-1);
-  return {bars,quote:last?{time:last.time+60000,price:last.close}:null,
+  return {bars,quote:last?{time:last.time+60000,price:last.close,kind:'candle_close'}:null,
     points:m1.slice(-500).map(b=>({time:b.time+60000,price:b.close}))};
 }
 export function parseCsv(text,now=Date.now()){
