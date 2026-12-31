@@ -56,7 +56,8 @@ function render(){
   $('warmup').textContent='';
   const l=data.levels;
   $('levelStatus').textContent=l
-    ? (l.historical?'مستويات تاريخية · ':'شموع مغلقة · ')+date(l.asOf)
+    ? (l.historical?'مستويات تاريخية · ':'شموع مغلقة · ')+date(l.asOf)+
+      (l.limited?' · تاريخ محدود':'')+' · '+l.sampleCount+' × '+l.timeframeMinutes+'د'
     : 'شموع غير كافية';
   $('levels').replaceChildren(tile('منطقة الدعم',l?fmt(l.supportLow)+' – '+fmt(l.supportHigh):'—'),
     tile('منطقة المقاومة',l?fmt(l.resistanceLow)+' – '+fmt(l.resistanceHigh):'—'),

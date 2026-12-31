@@ -1,4 +1,4 @@
-const CACHE='gold-scout-shell-v10';
+const CACHE='gold-scout-shell-v11';
 const SHELL=['/','/app.js','/style.css','/icon.svg','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(Promise.all([

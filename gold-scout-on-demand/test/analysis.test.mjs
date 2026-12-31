@@ -22,6 +22,16 @@ test('historical levels remain visible without a fresh quote or a trade',()=>{
   assert.ok(result.levels);assert.equal(result.levels.historical,true);
   assert.equal(result.levels.asOf,end);
 });
+test('limited history shows provisional levels without a trade',()=>{
+  const now=Date.UTC(2027,0,1,12,2,10),end=Math.floor(now/60000)*60000;
+  const minutes=Array.from({length:62},(_,i)=>({
+    time:end-(62-i)*60000,open:3000+i/100,high:3001+i/100,
+    low:2999+i/100,close:3000.5+i/100}));
+  const market=marketFromMinutes(minutes,now);
+  const result=analyzeBars(market.bars,{time:now,price:3001,kind:'stream_tick'},{now,newsReady:true});
+  assert.ok(result.levels);assert.equal(result.levels.limited,true);
+  assert.equal(result.trade,null);assert.notEqual(result.status,'signal');
+});
 test('candles exclude open bars and do not bridge gaps',()=>{
   const samples=[0,1,3,4].map(i=>({time:i*60000+1000,price:100+i}));
   assert.equal(candles(samples,1,5*60000).length,2);

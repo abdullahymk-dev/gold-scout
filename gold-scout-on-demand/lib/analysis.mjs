@@ -27,17 +27,21 @@ export function analyzeBars({m1=[],m5=[],m15=[],h1=[]},last,
   const fresh=!!last && last.kind!=='candle_close' && now-last.time>=-10000 && now-last.time<=90000;
   const latestClosed=m1.at(-1)?.time+60000===Math.floor(now/60000)*60000;
   let levels=null;
-  if(m5.length>=12 && m15.length>=8){
-    const recent=m15.slice(-8), recent5=m5.slice(-12);
+  const levelSource=m15.length>=2?{bars:m15.slice(-8),width:900000,target:8}:
+    m5.length>=2?{bars:m5.slice(-12),width:300000,target:12}:
+    m1.length>=5?{bars:m1.slice(-60),width:60000,target:60}:null;
+  if(levelSource){
+    const recent=levelSource.bars, fast=m5.length?m5.slice(-12):m1.length?m1.slice(-60):recent;
+    const fastWidth=m5.length?300000:m1.length?60000:levelSource.width;
     const support=Math.min(...recent.map(c=>c.low)), resistance=Math.max(...recent.map(c=>c.high));
     const band=avg(recent.map(c=>c.high-c.low))*0.15;
     levels={support,resistance,supportLow:support-band,supportHigh:support+band,
       resistanceLow:resistance-band,resistanceHigh:resistance+band,
-      high:Math.max(...recent5.map(c=>c.high)),low:Math.min(...recent5.map(c=>c.low)),
-      asOf:Math.max(recent.at(-1).time+900000,recent5.at(-1).time+300000),
-      historical:!fresh||!latestClosed||
-        recent5.at(-1).time+300000!==Math.floor(now/300000)*300000||
-        recent.at(-1).time+900000!==Math.floor(now/900000)*900000};
+      high:Math.max(...fast.map(c=>c.high)),low:Math.min(...fast.map(c=>c.low)),
+      asOf:Math.max(recent.at(-1).time+levelSource.width,fast.at(-1).time+fastWidth),
+      historical:!fresh||!latestClosed,
+      limited:recent.length<levelSource.target,
+      timeframeMinutes:levelSource.width/60000,sampleCount:recent.length};
   }
   const base={status:'wait', fresh, counts:{m1:m1.length,m5:m5.length,m15:m15.length,h1:h1.length},
     reason:'الشموع المتاحة غير كافية للتحليل أو توجد فجوات فيها', levels, trade:null};
