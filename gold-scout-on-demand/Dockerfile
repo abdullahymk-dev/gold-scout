@@ -1,0 +1,10 @@
+FROM node:24-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY server.mjs ./
+COPY lib ./lib
+COPY public ./public
+ENV NODE_ENV=production PORT=3000 DATA_DIR=/data
+EXPOSE 3000
+CMD ["node","server.mjs"]

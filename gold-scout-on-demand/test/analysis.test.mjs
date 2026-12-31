@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyze,candles} from '../lib/analysis.mjs';
+import {parseBls,parseFeed,parseFomc,newsBlocked} from '../lib/news.mjs';
+test('empty and stale prices never yield a signal',()=>{
+  assert.equal(analyze([]).status,'stale');
+  assert.equal(analyze([{time:1,price:3000}],{now:1000000,newsReady:true}).status,'stale');
+});
+test('candles exclude open bars and do not bridge gaps',()=>{
+  const samples=[0,1,3,4].map(i=>({time:i*60000+1000,price:100+i}));
+  assert.equal(candles(samples,1,5*60000).length,2);
+  assert.equal(candles(samples,1,4*60000).length,1);
+});
+test('insufficient history stays in warmup',()=>{
+  const now=Date.now(),s=Array.from({length:50},(_,i)=>({time:now-(50-i)*30000,price:3000+i}));
+  assert.equal(analyze(s,{now,newsReady:true}).status,'wait');
+});
+test('BLS Eastern daylight and standard time conversion',()=>{
+  const ics='BEGIN:VEVENT\nDTSTART;TZID=US-Eastern:20260710T083000\nSUMMARY:Employment Situation\nEND:VEVENT\nBEGIN:VEVENT\nDTSTART;TZID=US-Eastern:20260110T083000\nSUMMARY:Consumer Price Index\nEND:VEVENT';
+  assert.deepEqual(parseBls(ics).map(x=>new Date(x.time).toISOString()),['2026-07-10T12:30:00.000Z','2026-01-10T13:30:00.000Z']);
+});
+test('news pause and headline parsing',()=>{
+  const h=parseFeed('<rss><channel><item><title>Federal Reserve interest rate decision</title><link>https://example.com</link><pubDate>Mon, 01 Jun 2026 12:00:00 GMT</pubDate></item></channel></rss>','Fed');
+  assert.equal(h.length,1);assert.equal(h[0].urgent,true);
+  assert.equal(newsBlocked({events:[{time:1000}],headlines:[]},2000),true);
+});
+test('FOMC decision calendar parsing',()=>{
+  const html='<h4><a id="1">2027 FOMC Meetings</a></h4><div class="row fomc-meeting"><div class="fomc-meeting__month"><strong>January</strong></div><div class="fomc-meeting__date">26-27</div>';
+  assert.equal(new Date(parseFomc(html)[0].time).toISOString(),'2027-01-27T19:00:00.000Z');
+});
+test('signals respect news and risk limits',()=>{
+  const now=Date.UTC(2026,11,30,12,0,10);
+  const start=Math.floor(now/3600000)*3600000-8*3600000;
+  const s=Array.from({length:8*120+1},(_,i)=>({time:start+i*30000,price:3000+i*0.015}));
+  const signal=analyze(s,{now,newsReady:true,cost:0.3});
+  assert.equal(signal.status,'signal');
+  assert.equal(signal.trade.side,'BUY');
+  assert.ok(signal.trade.risk<=1.5);
+  assert.notEqual(analyze(s,{now,newsReady:false}).status,'signal');
+  assert.notEqual(analyze(s,{now,newsReady:true,cost:2}).status,'signal');
+  assert.notEqual(analyze(s,{now,newsReady:true,blocked:true}).status,'signal');
+});
+test('sell targets and stop are oriented correctly',()=>{
+  const now=Date.UTC(2026,11,30,12,0,10);
+  const start=Math.floor(now/3600000)*3600000-8*3600000;
+  const s=Array.from({length:8*120+1},(_,i)=>({time:start+i*30000,price:3100-i*0.015}));
+  const result=analyze(s,{now,newsReady:true});
+  assert.equal(result.status,'signal');
+  const t=result.trade;
+  assert.equal(t.side,'SELL');
+  assert.ok(t.stop>t.entryHigh && t.entryLow>t.tp1 && t.tp1>t.tp2);
+  assert.ok(t.risk<=1.5);
+  assert.ok(Math.abs((t.stop-t.price)*2-(t.price-t.tp1))<1e-8);
+});
+test('missing most recent closed bar cannot reuse old signals',()=>{
+  const now=Date.UTC(2026,11,30,12,0,10);
+  const start=now-8*3600000;
+  const s=Array.from({length:960},(_,i)=>({time:start+i*30000,price:3000+i*0.015}))
+    .filter(x=>x.time<now-180000);
+  assert.notEqual(analyze(s,{now,newsReady:true}).status,'signal');
+});
+test('stale quotes are rejected even with sufficient history',()=>{
+  const now=Date.UTC(2026,11,30,12,0,10);
+  const start=now-8*3600000;
+  const s=Array.from({length:960},(_,i)=>({time:start+i*30000,price:3000+i*0.015}))
+    .filter(x=>x.time<now-120000);
+  assert.equal(analyze(s,{now,newsReady:true}).status,'stale');
+});

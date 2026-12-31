@@ -1,0 +1,87 @@
+const $=id=>document.getElementById(id);
+const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';
+const date=n=>Number.isFinite(n)?new Date(n).toLocaleString('ar-JO',{timeZone:'Asia/Amman',hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}):'—';
+let data=null, minutes=60, installPrompt=null, expiryTimer;
+function tile(label,value){
+  const box=document.createElement('div'),small=document.createElement('small'),strong=document.createElement('strong');
+  small.textContent=label;strong.textContent=value;box.append(small,strong);return box;
+}
+function draw(){
+  const canvas=$('chart'),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  if(!rect.width)return;
+  canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+  const w=rect.width,h=rect.height;
+  ctx.strokeStyle='#ffffff13';
+  for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,h*i/4);ctx.lineTo(w,h*i/4);ctx.stroke();}
+  const end=data?.quote?.time||Date.now();
+  const pts=(data?.points||[]).filter(p=>p.time>=end-minutes*60000);
+  if(pts.length<2){ctx.fillStyle='#a1afbe';ctx.font='12px Tahoma';ctx.textAlign='center';ctx.fillText('اطلب التحديث لعرض الرسم',w/2,h/2);return;}
+  let min=Math.min(...pts.map(p=>p.price)),max=Math.max(...pts.map(p=>p.price));
+  if(max===min){min-=0.1;max+=0.1;}
+  const t0=pts[0].time,t1=pts.at(-1).time;
+  const xy=p=>[8+(w-16)*(p.time-t0)/Math.max(1,t1-t0),h-12-(h-24)*(p.price-min)/(max-min)];
+  ctx.beginPath();pts.forEach((p,i)=>{const [x,y]=xy(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+  ctx.strokeStyle='#efc36a';ctx.lineWidth=2;ctx.stroke();
+}
+function render(){
+  if(!data){draw();return;}
+  const q=data.quote, fresh=q && Date.now()-q.time>=-10000 && Date.now()-q.time<=90000;
+  $('price').textContent=q?fmt(q.price):'—';
+  $('quoteTime').textContent=q?'وقت السعر '+date(q.time)+' · '+data.source:'السعر غير متاح';
+  $('connection').textContent=fresh?'بيانات حديثة':'بيانات غير مؤكدة';
+  $('connection').className='pill'+(fresh?' live':'');
+  $('costNote').textContent='التكلفة الإضافية المفترضة '+fmt(data.estimatedCost)+'$ وقد تختلف فعليًا.';
+  const expired=data.trade && Date.now()>=data.trade.expires;
+  const status=!fresh?'stale':expired?'watch':data.status;
+  const labels={signal:data.trade?.side||'إشارة',watch:'انتظار',wait:'انتظار',stale:'بيانات قديمة'};
+  $('statusBadge').textContent=labels[status]||'انتظار';$('statusBadge').className='badge '+status;
+  $('statusTitle').textContent=status==='signal'?'شروط فنية متحققة':status==='watch'?'لا يوجد دخول مؤكد الآن':status==='stale'?'تعذر تأكيد السعر':'لا توجد إشارة حاليًا';
+  $('reason').textContent=expired?'انتهت صلاحية الإشارة. اطلب تحديثًا جديدًا.':data.reason;
+  const tr=$('trade');tr.replaceChildren();tr.hidden=status!=='signal';
+  if(status==='signal' && data.trade){
+    const t=data.trade;
+    for(const [k,v] of [['منطقة الدخول',fmt(t.entryLow)+' – '+fmt(t.entryHigh)],['وقف الخسارة SL',fmt(t.stop)],['الهدف الأول TP1',fmt(t.tp1)],['الهدف الثاني TP2',fmt(t.tp2)],['مخاطرة تقديرية',fmt(t.risk)+' $'],['الصلاحية حتى',date(t.expires)]])tr.append(tile(k,v));
+  }
+  $('warmup').textContent='';
+  const l=data.levels;
+  $('levels').replaceChildren(tile('منطقة الدعم',l?fmt(l.supportLow)+' – '+fmt(l.supportHigh):'—'),
+    tile('منطقة المقاومة',l?fmt(l.resistanceLow)+' – '+fmt(l.resistanceHigh):'—'),
+    tile('القمة الأخيرة',l?fmt(l.high):'—'),tile('القاع الأخير',l?fmt(l.low):'—'));
+  $('newsStatus').textContent=data.news.ready?'تحديث '+date(data.news.checkedAt):'التغطية غير متاحة';
+  $('events').replaceChildren();
+  for(const e of data.news.events.filter(e=>e.time>Date.now()-1800000).sort((a,b)=>a.time-b.time).slice(0,4)){
+    const el=document.createElement('div');el.className='newsItem';el.textContent=date(e.time)+' · '+e.title;$('events').append(el);
+  }
+  $('headlines').replaceChildren();
+  for(const h of data.news.headlines.filter(h=>h.relevant).slice(0,5)){
+    const el=document.createElement('div');el.className='newsItem';
+    const a=document.createElement('a');a.textContent=h.title;a.href=h.link||'#';a.target='_blank';a.rel='noopener noreferrer';
+    const small=document.createElement('small');small.textContent=h.category+' · '+h.impact+' · '+h.source+' · '+date(h.date);
+    el.append(a,small);$('headlines').append(el);
+  }
+  draw();
+  clearTimeout(expiryTimer);
+  const end=Math.min(data.trade?.expires||Infinity,q?q.time+90000:Infinity);
+  if(Number.isFinite(end)&&end>Date.now())expiryTimer=setTimeout(render,end-Date.now()+100);
+}
+$('refresh').onclick=async()=>{
+  $('refresh').disabled=true;$('message').textContent='جار جلب السعر والشموع والأخبار…';
+  try{
+    const r=await fetch('/api/refresh',{method:'POST',cache:'no-store'});
+    if(!r.ok)throw Error();
+    data=await r.json();render();
+    $('message').textContent=data.cached?'عرض آخر تحديث خلال الدقيقة الماضية.':'اكتمل التحليل عند الطلب.';
+  }catch{
+    data=null;$('trade').hidden=true;$('statusTitle').textContent='تعذر التحديث';
+    $('statusBadge').textContent='غير متصل';$('reason').textContent='أعد المحاولة عند توفر الاتصال.';
+    $('connection').textContent='غير متصل';$('message').textContent='لم تصل بيانات جديدة.';
+  }finally{$('refresh').disabled=false;}
+};
+document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{
+  minutes=Number(b.dataset.min);document.querySelectorAll('[data-min]').forEach(x=>x.classList.toggle('active',x===b));draw();
+});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').hidden=false;});
+$('install').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;$('install').hidden=true;}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+window.addEventListener('resize',draw);draw();

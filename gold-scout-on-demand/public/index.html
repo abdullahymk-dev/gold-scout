@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10151d">
+  <meta name="description" content="مراقبة الذهب وتحليل فرص السكالبينغ">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <title>مرصد الذهب</title>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><img src="/icon.svg" alt="" width="46" height="46"><div><h1>مرصد الذهب</h1><small>GOLD SCOUT</small></div></div>
+      <span id="connection" class="pill">بانتظار الطلب</span>
+    </header>
+    <section class="market panel">
+      <div class="row"><span class="eyebrow">سوق الذهب</span><span class="ticker" dir="ltr">XAU / USD</span></div>
+      <div class="price" id="price" dir="ltr">—</div>
+      <div class="muted" id="quoteTime">بانتظار بيانات السعر</div>
+      <canvas id="chart" aria-label="رسم أسعار الذهب المرصودة"></canvas>
+      <div class="row chartFoot"><span>سعر فوري مرصود · USD</span><div class="tabs" dir="ltr"><button data-min="15">15m</button><button data-min="60" class="active">1h</button><button data-min="240">4h</button></div></div>
+    </section>
+    <section class="panel opportunity" aria-live="polite">
+      <div class="row"><span class="eyebrow">حالة الفرصة</span><span id="statusBadge" class="badge">انتظار</span></div>
+      <h2 id="statusTitle">اطلب تحليل السوق</h2>
+      <p id="reason" class="muted">اضغط تحديث وتحليل الآن لعرض النتيجة.</p>
+      <div id="trade" hidden class="tradeGrid"></div>
+      <div id="warmup" class="muted"></div>
+    </section>
+    <section class="panel">
+      <div class="row"><h2>المستويات الفنية</h2><span class="muted">شموع مرصودة</span></div>
+      <div id="levels" class="levelGrid"><div><small>الدعم</small><strong>—</strong></div><div><small>المقاومة</small><strong>—</strong></div><div><small>القمة الأخيرة</small><strong>—</strong></div><div><small>القاع الأخير</small><strong>—</strong></div></div>
+    </section>
+    <section class="panel">
+      <div class="row"><h2>الأخبار والمواعيد</h2><span id="newsStatus" class="muted">—</span></div>
+      <div id="events"></div><div id="headlines"></div>
+      <p class="muted">التغطية جزئية. راجع تقويم الأخبار وبيانات وسيطك قبل أي صفقة.</p>
+    </section>
+    <section class="panel controls">
+      <button id="refresh" class="primary">تحديث وتحليل الآن</button>
+      <button id="install" hidden>تثبيت التطبيق</button>
+      <p id="message" class="muted" role="status"></p>
+      <p class="muted">يُجلب التحليل عند طلبك فقط. لا توجد إشعارات أو مراقبة في الخلفية.</p>
+      <p class="muted">حد المخاطرة التقديري 1.50$ · لوت 0.01 · التنفيذ يدوي في MT5. السعر مستقل عن CFI وTradingView، وقد تختلف الأسعار والتكاليف. <span id="costNote">التكاليف تقديرية.</span></p>
+      <a href="https://www.tradingview.com/chart/" target="_blank" rel="noopener">فتح رسم TradingView ↗</a>
+    </section>
+    <footer>مرصد الذهب · أدوات تحليل تعليمية · لا ضمان للأرباح</footer>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

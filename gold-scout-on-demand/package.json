@@ -1,0 +1,17 @@
+{
+  "name": "gold-scout-android",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Arabic gold market monitoring PWA",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/analysis.test.mjs test/market.test.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
