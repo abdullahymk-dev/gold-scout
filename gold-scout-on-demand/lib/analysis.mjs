@@ -26,7 +26,7 @@ export function analyzeBars({m1=[],m5=[],m15=[],h1=[]},last,
   {now=Date.now(),riskLimit=1.5,cost=0.30,ounces=1,newsReady=false,blocked=false}={}) {
   const fresh=!!last && now-last.time>=-10000 && now-last.time<=90000;
   const base={status:'wait', fresh, counts:{m1:m1.length,m5:m5.length,m15:m15.length,h1:h1.length},
-    reason:'تجميع بيانات كافية للتحليل', levels:null, trade:null};
+    reason:'الشموع المتاحة غير كافية للتحليل أو توجد فجوات فيها', levels:null, trade:null};
   if (!fresh) return {...base,status:'stale',reason:'السعر غير حديث أو غير متاح'};
   if (m1.length<8 || m5.length<12 || m15.length<8 || h1.length<6) return base;
   // Structural levels are based on closed sampled bars only.

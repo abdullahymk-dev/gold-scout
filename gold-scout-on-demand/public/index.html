@@ -36,8 +36,14 @@
     </section>
     <section class="panel">
       <div class="row"><h2>الأخبار والمواعيد</h2><span id="newsStatus" class="muted">—</span></div>
+      <p id="coverage" class="muted"></p>
       <div id="events"></div><div id="headlines"></div>
       <p class="muted">التغطية جزئية. راجع تقويم الأخبار وبيانات وسيطك قبل أي صفقة.</p>
+    </section>
+    <section class="panel">
+      <div class="row"><h2>ملخص الأخبار بالذكاء الاصطناعي</h2><span id="aiStatus" class="muted">بانتظار التحديث</span></div>
+      <p id="aiSummary" class="muted">يظهر الملخص عند تفعيل مفتاح الخدمة وتوفر أخبار حديثة.</p>
+      <p id="aiCost" class="muted"></p>
     </section>
     <section class="panel controls">
       <button id="refresh" class="primary">تحديث وتحليل الآن</button>
@@ -46,6 +52,13 @@
       <p class="muted">يُجلب التحليل عند طلبك فقط. لا توجد إشعارات أو مراقبة في الخلفية.</p>
       <p class="muted">حد المخاطرة التقديري 1.50$ · لوت 0.01 · التنفيذ يدوي في MT5. السعر مستقل عن CFI وTradingView، وقد تختلف الأسعار والتكاليف. <span id="costNote">التكاليف تقديرية.</span></p>
       <a href="https://www.tradingview.com/chart/" target="_blank" rel="noopener">فتح رسم TradingView ↗</a>
+    </section>
+    <section class="panel controls">
+      <h2>استيراد شموع من ملف CSV</h2>
+      <p class="muted">بديل يدوي لمصدر الشموع. استخدم أعمدة time,open,high,low,close مع توقيت UTC واضح لشموع الدقيقة.</p>
+      <input id="csvFile" type="file" accept=".csv,text/csv">
+      <button id="importCsv">تحليل ملف الشموع</button>
+      <p id="csvMessage" class="muted" role="status"></p>
     </section>
     <footer>مرصد الذهب · أدوات تحليل تعليمية · لا ضمان للأرباح</footer>
   </main>

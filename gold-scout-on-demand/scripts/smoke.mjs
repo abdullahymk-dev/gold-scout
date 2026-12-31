@@ -12,7 +12,8 @@ try{
   const page=await fetch(base+'/');if(!page.ok)throw Error('Page unavailable');
   const response=await fetch(base+'/api/refresh',{method:'POST'});if(!response.ok)throw Error('Refresh failed');
   const state=await response.json();
-  console.log(JSON.stringify({quote:!!state.quote,newsReady:state.news.ready,source:state.source,status:state.status},null,2));
+  console.log(JSON.stringify({quote:!!state.quote,newsReady:state.news.ready,coverage:state.news.coverage,
+    ai:state.ai.status,source:state.source,status:state.status},null,2));
   if(!state.quote)process.exitCode=1;
 }finally{
   if(child.exitCode===null&&child.signalCode===null){child.kill();await once(child,'exit').catch(()=>{});}

@@ -1,0 +1,263 @@
+{
+  "checkedAt": 1798738301562,
+  "sources": [
+    "https://www.bls.gov/schedule/news_release/bls.ics",
+    "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+  ],
+  "bls": [
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1799161200000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1799415000000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1799847000000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1799933400000
+    },
+    {
+      "title": "Employment Cost Index",
+      "time": 1801229400000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1801580400000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1801834200000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1802352600000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1802439000000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1804253400000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1804604400000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1804685400000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1804858200000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1806415200000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1806669000000
+    },
+    {
+      "title": "Employment Situation of Veterans",
+      "time": 1807020000000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1807619400000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1807705800000
+    },
+    {
+      "title": "Employment Cost Index",
+      "time": 1809088200000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1809439200000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1809693000000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1810125000000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1810211400000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1811944800000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1812112200000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1812630600000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1812717000000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1814277600000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1814531400000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1815568200000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1815654600000
+    },
+    {
+      "title": "Employment Cost Index",
+      "time": 1816950600000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1817301600000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1817555400000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1817901000000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1817987400000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1819720800000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1819974600000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1820579400000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1820925000000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1822744800000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1822998600000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1823517000000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1823603400000
+    },
+    {
+      "title": "Employment Cost Index",
+      "time": 1824813000000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1825164000000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1825417800000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1825853400000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1826026200000
+    },
+    {
+      "title": "Job Openings and Labor Turnover Survey",
+      "time": 1827673200000
+    },
+    {
+      "title": "Employment Situation",
+      "time": 1827840600000
+    },
+    {
+      "title": "Consumer Price Index",
+      "time": 1828445400000
+    },
+    {
+      "title": "Producer Price Index",
+      "time": 1828877400000
+    }
+  ],
+  "fomc": [
+    {
+      "title": "قرار الفيدرالي المتوقع",
+      "time": 1801076400000,
+      "windowMinutes": 60
+    },
+    {
+      "title": "قرار الفيدرالي المتوقع",
+      "time": 1805306400000,
+      "windowMinutes": 60
+    },
+    {
+      "title": "قرار الفيدرالي المتوقع",
+      "time": 1808935200000,
+      "windowMinutes": 60
+    },
+    {
+      "title": "قرار الفيدرالي المتوقع",
+      "time": 1812564000000,
+      "windowMinutes": 60
+    },
+    {
+      "title": "قرار الفيدرالي المتوقع",
+      "time": 1816797600000,
+      "windowMinutes": 60
+    },
+    {
+      "title": "قرار الفيدرالي المتوقع",
+      "time": 1821031200000,
+      "windowMinutes": 60
+    },
+    {
+      "title": "قرار الفيدرالي المتوقع",
+      "time": 1824660000000,
+      "windowMinutes": 60
+    },
+    {
+      "title": "قرار الفيدرالي المتوقع",
+      "time": 1826478000000,
+      "windowMinutes": 60
+    }
+  ]
+}

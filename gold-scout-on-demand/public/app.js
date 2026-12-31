@@ -48,7 +48,9 @@ function render(){
   $('levels').replaceChildren(tile('منطقة الدعم',l?fmt(l.supportLow)+' – '+fmt(l.supportHigh):'—'),
     tile('منطقة المقاومة',l?fmt(l.resistanceLow)+' – '+fmt(l.resistanceHigh):'—'),
     tile('القمة الأخيرة',l?fmt(l.high):'—'),tile('القاع الأخير',l?fmt(l.low):'—'));
-  $('newsStatus').textContent=data.news.ready?'تحديث '+date(data.news.checkedAt):'التغطية غير متاحة';
+  $('newsStatus').textContent=data.news.ready?'تحديث '+date(data.news.checkedAt):'تغطية جزئية';
+  const coverage=Object.entries(data.news.coverage||{}).map(([name,s])=>name+' '+(s==='live'?'✓':s==='snapshot'?'· محفوظ':'· غير متاح'));
+  $('coverage').textContent=coverage.join(' | ');
   $('events').replaceChildren();
   for(const e of data.news.events.filter(e=>e.time>Date.now()-1800000).sort((a,b)=>a.time-b.time).slice(0,4)){
     const el=document.createElement('div');el.className='newsItem';el.textContent=date(e.time)+' · '+e.title;$('events').append(el);
@@ -60,6 +62,11 @@ function render(){
     const small=document.createElement('small');small.textContent=h.category+' · '+h.impact+' · '+h.source+' · '+date(h.date);
     el.append(a,small);$('headlines').append(el);
   }
+  const ai=data.ai||{};
+  const aiLabels={ready:'تم التلخيص',not_configured:'غير مفعّل',no_news:'لا أخبار حديثة',daily_limit:'بلغ الحد اليومي',unavailable:'تعذر التلخيص'};
+  $('aiStatus').textContent=aiLabels[ai.status]||'غير متاح';
+  $('aiSummary').textContent=ai.summary||'يتطلب الملخص مفتاح OpenAI API على الخادم وأخبارًا حديثة.';
+  $('aiCost').textContent=ai.status==='ready'?'تكلفة الطلب التقديرية $'+Number(ai.estimatedCost).toFixed(6)+(ai.cached?' · ملخص محفوظ':''):'';
   draw();
   clearTimeout(expiryTimer);
   const end=Math.min(data.trade?.expires||Infinity,q?q.time+90000:Infinity);
@@ -77,6 +84,19 @@ $('refresh').onclick=async()=>{
     $('statusBadge').textContent='غير متصل';$('reason').textContent='أعد المحاولة عند توفر الاتصال.';
     $('connection').textContent='غير متصل';$('message').textContent='لم تصل بيانات جديدة.';
   }finally{$('refresh').disabled=false;}
+};
+$('importCsv').onclick=async()=>{
+  const file=$('csvFile').files[0];
+  if(!file||file.size>390000){$('csvMessage').textContent='اختر ملف CSV أصغر من 390 كيلوبايت.';return;}
+  $('importCsv').disabled=true;$('csvMessage').textContent='جار تحليل الملف…';
+  try{
+    const r=await fetch('/api/analyze-csv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csv:await file.text()})});
+    const result=await r.json();
+    if(!r.ok)throw Error(result.error||'تعذر تحليل الملف');
+    data=result;render();$('csvMessage').textContent='اكتمل تحليل الملف.';
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){$('csvMessage').textContent=e.message||'تعذر تحليل الملف';}
+  finally{$('importCsv').disabled=false;}
 };
 document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{
   minutes=Number(b.dataset.min);document.querySelectorAll('[data-min]').forEach(x=>x.classList.toggle('active',x===b));draw();

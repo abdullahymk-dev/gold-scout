@@ -32,9 +32,27 @@ export async function getMarket(apiKey,getJson,now=Date.now()) {
   const params=new URLSearchParams({symbol:'XAU/USD',interval:'1min',outputsize:'720',timezone:'UTC',apikey:apiKey});
   const data=await getJson('https://api.twelvedata.com/time_series?'+params);
   if(data.status==='error'||!Array.isArray(data.values))throw Error('Market data unavailable');
-  const m1=parseMinuteSeries(data.values,now);
+  return marketFromMinutes(parseMinuteSeries(data.values,now),now);
+}
+export function marketFromMinutes(m1,now=Date.now()){
   const bars=Object.fromEntries(intervals.map(n=>[({1:'m1',5:'m5',15:'m15',60:'h1'})[n],aggregateBars(m1,n,now)]));
   const last=m1.at(-1);
   return {bars,quote:last?{time:last.time+60000,price:last.close}:null,
     points:m1.slice(-500).map(b=>({time:b.time+60000,price:b.close}))};
+}
+export function parseCsv(text,now=Date.now()){
+  const lines=String(text).trim().split(/\r?\n/);
+  if(lines.length>2001||lines.length<2)throw Error('Invalid row count');
+  const header=lines.shift().replace(/^\uFEFF/,'').split(',').map(s=>s.trim().toLowerCase());
+  const names=['time','open','high','low','close'];
+  const indexes=names.map(n=>header.indexOf(n));
+  if(indexes.some(i=>i<0))throw Error('Invalid columns');
+  const values=lines.filter(Boolean).map(line=>{
+    const cells=line.split(',').map(s=>s.trim());
+    const [datetime,open,high,low,close]=indexes.map(i=>cells[i]);
+    // CSV timestamps must explicitly identify UTC or an offset.
+    if(!/(Z|[+-]\d\d:\d\d)$/.test(datetime||''))return {};
+    return {datetime:new Date(datetime).toString()==='Invalid Date'?'':new Date(datetime).toISOString(),open,high,low,close};
+  });
+  return marketFromMinutes(parseMinuteSeries(values,now),now);
 }

@@ -4,6 +4,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 COPY server.mjs ./
 COPY lib ./lib
+COPY resources ./resources
 COPY public ./public
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data
 EXPOSE 3000
