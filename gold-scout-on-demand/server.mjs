@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {analyzeBars} from './lib/analysis.mjs';
-import {getMarket,parseCsv} from './lib/market.mjs';
+import {getMarket} from './lib/market.mjs';
 import {newsBlocked} from './lib/news.mjs';
 import {fetchNews} from './lib/news-service.mjs';
 import {createNewsAI} from './lib/ai.mjs';
@@ -44,12 +44,8 @@ async function complete(market,news,marketError=''){
     {status:'wait',trade:null,levels:null,counts:null,
       reason:marketError||'يلزم مصدر شموع دقيقة لإظهار فرص السكالبينغ. السعر الفوري للعرض فقط.'};
   return {...state,quote:market.quote,points:market.points,news,ai,estimatedCost,serverTime:now,
-    source:market.source||(market.bars?'Twelve Data':'Gold API'),hasCandleProvider:!!market.bars};
-}
-async function readBody(req){
-  let body='';
-  for await(const chunk of req){body+=chunk;if(body.length>400000)throw Error('Too large');}
-  return JSON.parse(body);
+    source:market.source||(market.bars?'Twelve Data':'Gold API'),
+    candleProviderConfigured:!!apiKey,candlesAvailable:!!market.bars?.m1?.length};
 }
 async function requestedRefresh(){
   if(cache && Date.now()-cacheTime<60000)return {...cache,cached:true};
@@ -66,14 +62,6 @@ const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://localhost');
     if(req.method==='POST'&&url.pathname==='/api/refresh')return json(res,200,await requestedRefresh());
-    if(req.method==='POST'&&url.pathname==='/api/analyze-csv'){
-      const body=await readBody(req);
-      if(typeof body.csv!=='string')return json(res,400,{error:'ملف غير صالح'});
-      let market;
-      try{market={...parseCsv(body.csv),source:'CSV'};}catch{return json(res,400,{error:'تنسيق CSV غير صالح'});}
-      if(!market.quote)return json(res,400,{error:'لا توجد شموع صالحة بتوقيت واضح'});
-      return json(res,200,await complete(market,await fetchNews(get)));
-    }
     if(req.method==='GET'&&files.has(url.pathname)){
       const f=files.get(url.pathname),data=await readFile(path.join(root,'public',f));
       res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream'});return res.end(data);

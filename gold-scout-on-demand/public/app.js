@@ -31,6 +31,11 @@ function render(){
   $('quoteTime').textContent=q?'وقت السعر '+date(q.time)+' · '+data.source:'السعر غير متاح';
   $('connection').textContent=fresh?'بيانات حديثة':'بيانات غير مؤكدة';
   $('connection').className='pill'+(fresh?' live':'');
+  $('dataSource').textContent=data.candlesAvailable
+    ? 'تم جلب شموع السوق مباشرة من '+data.source+'.'
+    : data.candleProviderConfigured
+      ? 'تعذر الحصول على شموع حديثة من مزود البيانات. أعد التحديث لاحقًا.'
+      : 'مصدر الشموع غير مفعّل على الخادم. يلزم إعداد مفتاح Twelve Data للحصول على تحليل الشموع.';
   $('costNote').textContent='التكلفة الإضافية المفترضة '+fmt(data.estimatedCost)+'$ وقد تختلف فعليًا.';
   const expired=data.trade && Date.now()>=data.trade.expires;
   const status=!fresh?'stale':expired?'watch':data.status;
@@ -84,19 +89,6 @@ $('refresh').onclick=async()=>{
     $('statusBadge').textContent='غير متصل';$('reason').textContent='أعد المحاولة عند توفر الاتصال.';
     $('connection').textContent='غير متصل';$('message').textContent='لم تصل بيانات جديدة.';
   }finally{$('refresh').disabled=false;}
-};
-$('importCsv').onclick=async()=>{
-  const file=$('csvFile').files[0];
-  if(!file||file.size>390000){$('csvMessage').textContent='اختر ملف CSV أصغر من 390 كيلوبايت.';return;}
-  $('importCsv').disabled=true;$('csvMessage').textContent='جار تحليل الملف…';
-  try{
-    const r=await fetch('/api/analyze-csv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csv:await file.text()})});
-    const result=await r.json();
-    if(!r.ok)throw Error(result.error||'تعذر تحليل الملف');
-    data=result;render();$('csvMessage').textContent='اكتمل تحليل الملف.';
-    window.scrollTo({top:0,behavior:'smooth'});
-  }catch(e){$('csvMessage').textContent=e.message||'تعذر تحليل الملف';}
-  finally{$('importCsv').disabled=false;}
 };
 document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{
   minutes=Number(b.dataset.min);document.querySelectorAll('[data-min]').forEach(x=>x.classList.toggle('active',x===b));draw();
