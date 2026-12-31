@@ -28,7 +28,7 @@ function render(){
   if(!data){draw();return;}
   const q=data.quote, fresh=q && q.kind!=='candle_close' && data.fresh!==false && Date.now()-q.time>=-10000 && Date.now()-q.time<=90000;
   $('price').textContent=q?fmt(q.price):'—';
-  $('quoteTime').textContent=q?(q.kind==='candle_close'?'إغلاق آخر شمعة ':'وقت السعر ')+date(q.time)+' · '+data.source:'السعر غير متاح';
+  $('quoteTime').textContent=q?(q.kind==='candle_close'?'إغلاق آخر شمعة ':q.kind==='minute_quote'?'سعر شمعة الدقيقة، بدايتها ':'وقت السعر ')+date(q.time)+' · '+data.source:'السعر غير متاح';
   $('connection').textContent=fresh?'بيانات حديثة':'بيانات غير مؤكدة';
   $('connection').className='pill'+(fresh?' live':'');
   $('dataSource').textContent=data.candlesAvailable

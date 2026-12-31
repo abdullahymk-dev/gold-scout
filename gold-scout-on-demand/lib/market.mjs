@@ -35,18 +35,18 @@ export async function getMarket(apiKey,getJson,now=Date.now()) {
   const market=marketFromMinutes(parseMinuteSeries(data.values,now),now);
   if(!market.quote)return market;
   market.quoteInfo={status:'unavailable'};
-  const quoteParams=new URLSearchParams({symbol:'XAU/USD',timezone:'UTC',apikey:apiKey});
+  const quoteParams=new URLSearchParams({symbol:'XAU/USD',interval:'1min',timezone:'UTC',apikey:apiKey});
   try{
     const latest=await getJson('https://api.twelvedata.com/quote?'+quoteParams);
     market.quoteInfo={status:latest?.status==='error'?'provider_error':'unrecognized',
       hasClose:latest?.close!=null,hasLastUpdate:latest?.last_update_at!=null,
       hasDatetime:latest?.datetime!=null,hasTimestamp:latest?.timestamp!=null};
-    const quote=parseLatestQuote(latest);
+    const quote=parseLatestQuote(latest,now);
     if(quote){market.quote=quote;market.quoteInfo.status='ready';}
   }catch{/* Keep the closed candle for display only. */}
   return market;
 }
-export function parseLatestQuote(data){
+export function parseLatestQuote(data,now=Date.now()){
   if(!data||data.status==='error')return null;
   const price=Number(data.close),raw=data.last_update_at;
   let time=NaN;
@@ -56,7 +56,13 @@ export function parseLatestQuote(data){
     const iso=raw.trim().replace(' ','T');
     time=Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso)?iso:iso+'Z');
   }
-  return Number.isFinite(price)&&price>0&&Number.isFinite(time)?{price,time,kind:'live'}:null;
+  if(Number.isFinite(price)&&price>0&&Number.isFinite(time))return {price,time,kind:'live'};
+  // With interval=1min, timestamp identifies the opening of the quote's minute.
+  const stamp=Number(data.timestamp),minuteTime=stamp<1e12?stamp*1000:stamp;
+  if(Number.isFinite(price)&&price>0&&Number.isFinite(minuteTime)&&
+    minuteTime===Math.floor(now/60000)*60000)
+    return {price,time:minuteTime,kind:'minute_quote'};
+  return null;
 }
 export function marketFromMinutes(m1,now=Date.now()){
   const bars=Object.fromEntries(intervals.map(n=>[({1:'m1',5:'m5',15:'m15',60:'h1'})[n],aggregateBars(m1,n,now)]));

@@ -24,8 +24,13 @@ test('latest quote requires a valid update time, not the candle opening time',()
   const time=Date.UTC(2026,11,30,11,59,40);
   assert.deepEqual(parseLatestQuote({close:'3001',last_update_at:time/1000}),{price:3001,time,kind:'live'});
   assert.deepEqual(parseLatestQuote({close:'3001',last_update_at:'2026-12-30 11:59:40'}),{price:3001,time,kind:'live'});
-  assert.equal(parseLatestQuote({close:'3001',timestamp:time/1000}),null);
+  assert.equal(parseLatestQuote({close:'3001',timestamp:time/1000},time),null);
   assert.equal(parseLatestQuote({close:'0',last_update_at:time}),null);
+});
+test('minute quote uses only the current minute opening time',()=>{
+  const now=Date.UTC(2026,11,30,12,0,30),time=now-30000;
+  assert.deepEqual(parseLatestQuote({close:'3001',timestamp:time/1000},now),{price:3001,time,kind:'minute_quote'});
+  assert.equal(parseLatestQuote({close:'3001',timestamp:(time-60000)/1000},now),null);
 });
 test('quote failure leaves a clearly marked candle close',async()=>{
   const now=Date.UTC(2026,11,30,12,0,30);
