@@ -34,11 +34,15 @@ export async function getMarket(apiKey,getJson,now=Date.now()) {
   if(data.status==='error'||!Array.isArray(data.values))throw Error('Market data unavailable');
   const market=marketFromMinutes(parseMinuteSeries(data.values,now),now);
   if(!market.quote)return market;
+  market.quoteInfo={status:'unavailable'};
   const quoteParams=new URLSearchParams({symbol:'XAU/USD',timezone:'UTC',apikey:apiKey});
   try{
     const latest=await getJson('https://api.twelvedata.com/quote?'+quoteParams);
+    market.quoteInfo={status:latest?.status==='error'?'provider_error':'unrecognized',
+      hasClose:latest?.close!=null,hasLastUpdate:latest?.last_update_at!=null,
+      hasDatetime:latest?.datetime!=null,hasTimestamp:latest?.timestamp!=null};
     const quote=parseLatestQuote(latest);
-    if(quote)market.quote=quote;
+    if(quote){market.quote=quote;market.quoteInfo.status='ready';}
   }catch{/* Keep the closed candle for display only. */}
   return market;
 }

@@ -45,6 +45,7 @@ async function complete(market,news,marketError=''){
       reason:marketError||'يلزم مصدر شموع دقيقة لإظهار فرص السكالبينغ. السعر الفوري للعرض فقط.'};
   return {...state,quote:market.quote,points:market.points,news,ai,estimatedCost,serverTime:now,
     source:market.source||(market.bars?'Twelve Data':'Gold API'),
+    quoteInfo:market.quoteInfo||null,
     candleProviderConfigured:!!apiKey,candlesAvailable:!!market.bars?.m1?.length};
 }
 async function requestedRefresh(){
