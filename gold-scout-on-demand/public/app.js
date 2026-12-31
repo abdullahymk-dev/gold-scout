@@ -32,7 +32,7 @@ function render(){
   $('connection').textContent=fresh?'بيانات حديثة':'بيانات غير مؤكدة';
   $('connection').className='pill'+(fresh?' live':'');
   $('dataSource').textContent=data.candlesAvailable
-    ? (data.fresh?'تم جلب شموع السوق مباشرة من '+data.source+'.':'شموع '+data.source+' قديمة أو غير مكتملة. انتظر تحديثًا جديدًا.')
+    ? (data.fresh?'تم جلب شموع السوق مباشرة من '+data.source+'.':'تم جلب شموع '+data.source+'، لكن سعر الدقيقة الحالية غير مؤكد.')
     : data.candleProviderConfigured
       ? 'تعذر الحصول على شموع حديثة من مزود البيانات. أعد التحديث لاحقًا.'
       : 'مصدر الشموع غير مفعّل على الخادم. يلزم إعداد مفتاح Twelve Data للحصول على تحليل الشموع.';

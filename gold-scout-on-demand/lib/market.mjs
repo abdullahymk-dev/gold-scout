@@ -43,6 +43,11 @@ export async function getMarket(apiKey,getJson,now=Date.now()) {
       hasDatetime:latest?.datetime!=null,hasTimestamp:latest?.timestamp!=null};
     const quote=parseLatestQuote(latest,now);
     if(quote){market.quote=quote;market.quoteInfo.status='ready';}
+    else if(latest?.timestamp!=null){
+      const stamp=Number(latest.timestamp),time=stamp<1e12?stamp*1000:stamp;
+      if(Number.isFinite(time)&&time<Math.floor(now/60000)*60000)
+        market.quoteInfo.status='older_minute';
+    }
   }catch{/* Keep the closed candle for display only. */}
   return market;
 }
