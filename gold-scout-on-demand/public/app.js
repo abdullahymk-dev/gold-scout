@@ -32,7 +32,7 @@ function render(){
   $('connection').textContent=fresh?'بيانات حديثة':'بيانات غير مؤكدة';
   $('connection').className='pill'+(fresh?' live':'');
   $('dataSource').textContent=data.candlesAvailable
-    ? 'تم جلب شموع السوق مباشرة من '+data.source+'.'
+    ? (data.fresh?'تم جلب شموع السوق مباشرة من '+data.source+'.':'شموع '+data.source+' قديمة أو غير مكتملة. انتظر تحديثًا جديدًا.')
     : data.candleProviderConfigured
       ? 'تعذر الحصول على شموع حديثة من مزود البيانات. أعد التحديث لاحقًا.'
       : 'مصدر الشموع غير مفعّل على الخادم. يلزم إعداد مفتاح Twelve Data للحصول على تحليل الشموع.';
@@ -80,14 +80,23 @@ function render(){
 $('refresh').onclick=async()=>{
   $('refresh').disabled=true;$('message').textContent='جار جلب السعر والشموع والأخبار…';
   try{
-    const r=await fetch('/api/refresh',{method:'POST',cache:'no-store'});
+    const r=await fetch('/api/refresh',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(55000)});
     if(!r.ok)throw Error();
     data=await r.json();render();
     $('message').textContent=data.cached?'عرض آخر تحديث خلال الدقيقة الماضية.':'اكتمل التحليل عند الطلب.';
   }catch{
-    data=null;$('trade').hidden=true;$('statusTitle').textContent='تعذر التحديث';
+    data=null;clearTimeout(expiryTimer);
+    $('price').textContent='—';$('quoteTime').textContent='السعر غير متاح';
+    $('costNote').textContent='التكاليف تقديرية.';
+    $('dataSource').textContent='تعذر جلب الشموع.';
+    $('levels').replaceChildren(...['منطقة الدعم','منطقة المقاومة','القمة الأخيرة','القاع الأخير'].map(label=>tile(label,'—')));
+    $('events').replaceChildren();$('headlines').replaceChildren();
+    $('coverage').textContent='';$('newsStatus').textContent='غير متاح';
+    $('aiStatus').textContent='غير متاح';$('aiSummary').textContent='تعذر تحديث الملخص.';$('aiCost').textContent='';
+    $('trade').replaceChildren();$('trade').hidden=true;$('statusTitle').textContent='تعذر التحديث';
     $('statusBadge').textContent='غير متصل';$('reason').textContent='أعد المحاولة عند توفر الاتصال.';
-    $('connection').textContent='غير متصل';$('message').textContent='لم تصل بيانات جديدة.';
+    $('statusBadge').className='badge';$('connection').className='pill';
+    $('connection').textContent='غير متصل';$('message').textContent='لم تصل بيانات جديدة.';draw();
   }finally{$('refresh').disabled=false;}
 };
 document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{
