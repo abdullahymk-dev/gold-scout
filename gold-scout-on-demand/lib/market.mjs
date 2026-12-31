@@ -25,7 +25,6 @@ export function aggregateBars(minutes,period,now=Date.now()) {
     else {const c=groups.get(t);c.high=Math.max(c.high,b.high);c.low=Math.min(c.low,b.low);c.close=b.close;c.count++;}
   }
   const valid=[...groups.values()].filter(b=>b.count===period);
-  if(valid.at(-1)?.time!==Math.floor(now/width)*width-width)return [];
   return valid;
 }
 export async function getMarket(apiKey,getJson,now=Date.now()) {

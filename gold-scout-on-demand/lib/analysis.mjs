@@ -25,21 +25,30 @@ export function analyze(samples, {now=Date.now(), riskLimit=1.5, cost=0.30, ounc
 export function analyzeBars({m1=[],m5=[],m15=[],h1=[]},last,
   {now=Date.now(),riskLimit=1.5,cost=0.30,ounces=1,newsReady=false,blocked=false}={}) {
   const fresh=!!last && last.kind!=='candle_close' && now-last.time>=-10000 && now-last.time<=90000;
+  const latestClosed=m1.at(-1)?.time+60000===Math.floor(now/60000)*60000;
+  let levels=null;
+  if(m5.length>=12 && m15.length>=8){
+    const recent=m15.slice(-8), recent5=m5.slice(-12);
+    const support=Math.min(...recent.map(c=>c.low)), resistance=Math.max(...recent.map(c=>c.high));
+    const band=avg(recent.map(c=>c.high-c.low))*0.15;
+    levels={support,resistance,supportLow:support-band,supportHigh:support+band,
+      resistanceLow:resistance-band,resistanceHigh:resistance+band,
+      high:Math.max(...recent5.map(c=>c.high)),low:Math.min(...recent5.map(c=>c.low)),
+      asOf:Math.max(recent.at(-1).time+900000,recent5.at(-1).time+300000),
+      historical:!fresh||!latestClosed||
+        recent5.at(-1).time+300000!==Math.floor(now/300000)*300000||
+        recent.at(-1).time+900000!==Math.floor(now/900000)*900000};
+  }
   const base={status:'wait', fresh, counts:{m1:m1.length,m5:m5.length,m15:m15.length,h1:h1.length},
-    reason:'الشموع المتاحة غير كافية للتحليل أو توجد فجوات فيها', levels:null, trade:null};
+    reason:'الشموع المتاحة غير كافية للتحليل أو توجد فجوات فيها', levels, trade:null};
   if (!fresh) return {...base,status:'stale',reason:last?.kind==='candle_close'
     ? 'لم يؤكد المزود سعر الدقيقة الحالية. قد تكون البيانات متأخرة أو السوق مغلقًا.'
     : 'السعر غير حديث أو غير متاح'};
   if (m1.length<8 || m5.length<12 || m15.length<8 || h1.length<6) return base;
-  if(m1.at(-1).time+60000!==Math.floor(now/60000)*60000)
+  if(!latestClosed || m5.at(-1).time+300000!==Math.floor(now/300000)*300000 ||
+    m15.at(-1).time+900000!==Math.floor(now/900000)*900000 ||
+    h1.at(-1).time+3600000!==Math.floor(now/3600000)*3600000)
     return {...base,status:'watch',reason:'آخر شمعة دقيقة مغلقة متأخرة. انتظر وصولها قبل التحليل.'};
-  // Structural levels are based on closed sampled bars only.
-  const recent=m15.slice(-8);
-  const support=Math.min(...recent.map(c=>c.low)), resistance=Math.max(...recent.map(c=>c.high));
-  const hi=Math.max(...m5.slice(-12).map(c=>c.high)), lo=Math.min(...m5.slice(-12).map(c=>c.low));
-  const band=avg(recent.map(c=>c.high-c.low))*0.15;
-  const levels={support,resistance,supportLow:support-band,supportHigh:support+band,
-    resistanceLow:resistance-band,resistanceHigh:resistance+band,high:hi,low:lo};
   const h=h1.slice(-6), f=m5.slice(-6);
   const up=avg(h.slice(-3).map(c=>c.close))>avg(h.slice(0,3).map(c=>c.close)) &&
     avg(f.slice(-3).map(c=>c.close))>avg(f.slice(0,3).map(c=>c.close));

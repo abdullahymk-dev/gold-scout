@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analyze,analyzeBars,candles} from '../lib/analysis.mjs';
+import {marketFromMinutes} from '../lib/market.mjs';
 import {parseBls,parseFeed,parseFomc,newsBlocked} from '../lib/news.mjs';
 test('empty and stale prices never yield a signal',()=>{
   assert.equal(analyze([]).status,'stale');
@@ -9,6 +10,17 @@ test('empty and stale prices never yield a signal',()=>{
 test('a candle close cannot confirm a current quote',()=>{
   const now=Date.UTC(2026,11,30,12,0,10);
   assert.equal(analyzeBars({}, {time:now,price:3000,kind:'candle_close'}, {now,newsReady:true}).status,'stale');
+});
+test('historical levels remain visible without a fresh quote or a trade',()=>{
+  const end=Date.UTC(2026,11,30,12),now=end+86400000;
+  const minutes=Array.from({length:720},(_,i)=>({
+    time:end-(720-i)*60000,open:3000+i/100,high:3001+i/100,
+    low:2999+i/100,close:3000.5+i/100}));
+  const market=marketFromMinutes(minutes,now);
+  const result=analyzeBars(market.bars,market.quote,{now,newsReady:true});
+  assert.equal(result.status,'stale');assert.equal(result.trade,null);
+  assert.ok(result.levels);assert.equal(result.levels.historical,true);
+  assert.equal(result.levels.asOf,end);
 });
 test('candles exclude open bars and do not bridge gaps',()=>{
   const samples=[0,1,3,4].map(i=>({time:i*60000+1000,price:100+i}));

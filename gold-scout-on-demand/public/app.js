@@ -55,6 +55,9 @@ function render(){
   }
   $('warmup').textContent='';
   const l=data.levels;
+  $('levelStatus').textContent=l
+    ? (l.historical?'مستويات تاريخية · ':'شموع مغلقة · ')+date(l.asOf)
+    : 'شموع غير كافية';
   $('levels').replaceChildren(tile('منطقة الدعم',l?fmt(l.supportLow)+' – '+fmt(l.supportHigh):'—'),
     tile('منطقة المقاومة',l?fmt(l.resistanceLow)+' – '+fmt(l.resistanceHigh):'—'),
     tile('القمة الأخيرة',l?fmt(l.high):'—'),tile('القاع الأخير',l?fmt(l.low):'—'));
@@ -95,6 +98,7 @@ $('refresh').onclick=async()=>{
     $('costNote').textContent='التكاليف تقديرية.';
     $('dataSource').textContent='تعذر جلب الشموع.';
     $('levels').replaceChildren(...['منطقة الدعم','منطقة المقاومة','القمة الأخيرة','القاع الأخير'].map(label=>tile(label,'—')));
+    $('levelStatus').textContent='تعذر التحديث';
     $('events').replaceChildren();$('headlines').replaceChildren();
     $('coverage').textContent='';$('newsStatus').textContent='غير متاح';
     $('aiStatus').textContent='غير متاح';$('aiSummary').textContent='تعذر تحديث الملخص.';$('aiCost').textContent='';
