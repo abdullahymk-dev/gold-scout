@@ -28,7 +28,7 @@ function render(){
   if(!data){draw();return;}
   const q=data.quote, fresh=q && q.kind!=='candle_close' && data.fresh!==false && Date.now()-q.time>=-10000 && Date.now()-q.time<=90000;
   $('price').textContent=q?fmt(q.price):'—';
-  $('quoteTime').textContent=q?(q.kind==='candle_close'?'إغلاق آخر شمعة ':q.kind==='minute_quote'?'سعر شمعة الدقيقة، بدايتها ':'وقت السعر ')+date(q.time)+' · '+data.source:'السعر غير متاح';
+  $('quoteTime').textContent=q?(q.kind==='candle_close'?'إغلاق آخر شمعة ':q.kind==='minute_quote'?'سعر شمعة الدقيقة، بدايتها ':q.kind==='stream_tick'?'وقت السعر اللحظي ':'وقت السعر ')+date(q.time)+' · '+data.source:'السعر غير متاح';
   $('connection').textContent=fresh?'بيانات حديثة':'بيانات غير مؤكدة';
   $('connection').className='pill'+(fresh?' live':'');
   $('dataSource').textContent=data.candlesAvailable
@@ -36,6 +36,11 @@ function render(){
     : data.candleProviderConfigured
       ? 'تعذر الحصول على شموع حديثة من مزود البيانات. أعد التحديث لاحقًا.'
       : 'مصدر الشموع غير مفعّل على الخادم. يلزم إعداد مفتاح Twelve Data للحصول على تحليل الشموع.';
+  if(data.streamInfo&&data.streamInfo!=='ready'){
+    const streamLabels={subscription_rejected:'رفض المزود اشتراك الرمز في البث',timeout:'لم يصل سعر خلال المهلة',
+      stale_tick:'وصل سعر بث قديم',unsupported:'البث غير متاح على الخادم',connection_error:'تعذر الاتصال بالبث',closed:'أغلق المزود الاتصال'};
+    $('dataSource').textContent+=' · '+(streamLabels[data.streamInfo]||'البث غير متاح');
+  }
   $('costNote').textContent='التكلفة الإضافية المفترضة '+fmt(data.estimatedCost)+'$ وقد تختلف فعليًا.';
   const expired=data.trade && Date.now()>=data.trade.expires;
   const status=!fresh?'stale':expired?'watch':data.status;
@@ -80,7 +85,7 @@ function render(){
 $('refresh').onclick=async()=>{
   $('refresh').disabled=true;$('message').textContent='جار جلب السعر والشموع والأخبار…';
   try{
-    const r=await fetch('/api/refresh',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(55000)});
+    const r=await fetch('/api/refresh',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(75000)});
     if(!r.ok)throw Error();
     data=await r.json();render();
     $('message').textContent=data.cached?'عرض آخر تحديث خلال الدقيقة الماضية.':'اكتمل التحليل عند الطلب.';

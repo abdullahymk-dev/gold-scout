@@ -6,7 +6,7 @@
   "description": "Arabic gold market monitoring PWA",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/analysis.test.mjs test/market.test.mjs test/ai-news.test.mjs"
+    "test": "node --test test/analysis.test.mjs test/market.test.mjs test/ai-news.test.mjs test/stream-quote.test.mjs"
   },
   "dependencies": {
     "fast-xml-parser": "^5.0.0"

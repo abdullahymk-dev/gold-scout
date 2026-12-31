@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {analyzeBars} from './lib/analysis.mjs';
 import {getMarket} from './lib/market.mjs';
+import {getStreamQuote} from './lib/stream-quote.mjs';
 import {newsBlocked} from './lib/news.mjs';
 import {fetchNews} from './lib/news-service.mjs';
 import {createNewsAI} from './lib/ai.mjs';
@@ -24,6 +25,12 @@ async function refresh(){
   if(apiKey){
     try{market=await getMarket(apiKey,async u=>JSON.parse(await get(u)));}
     catch{marketError='تعذر جلب الشموع من Twelve Data. تحقق من توفر XAU/USD في خطتك.';}
+    if(market?.bars?.m1?.length && (market.quote?.kind==='candle_close' ||
+      !market.quote || Date.now()-market.quote.time>30000)){
+      const stream=await getStreamQuote(apiKey);
+      market.streamInfo=stream.status;
+      if(stream.quote)market.quote=stream.quote;
+    }
   }
   if(!market?.quote){
     try{
@@ -46,6 +53,7 @@ async function complete(market,news,marketError=''){
   return {...state,quote:market.quote,points:market.points,news,ai,estimatedCost,serverTime:now,
     source:market.source||(market.bars?'Twelve Data':'Gold API'),
     quoteInfo:market.quoteInfo||null,
+    streamInfo:market.streamInfo||null,
     candleProviderConfigured:!!apiKey,candlesAvailable:!!market.bars?.m1?.length};
 }
 async function requestedRefresh(){

@@ -31,6 +31,8 @@ export function analyzeBars({m1=[],m5=[],m15=[],h1=[]},last,
     ? 'لم يؤكد المزود سعر الدقيقة الحالية. قد تكون البيانات متأخرة أو السوق مغلقًا.'
     : 'السعر غير حديث أو غير متاح'};
   if (m1.length<8 || m5.length<12 || m15.length<8 || h1.length<6) return base;
+  if(m1.at(-1).time+60000!==Math.floor(now/60000)*60000)
+    return {...base,status:'watch',reason:'آخر شمعة دقيقة مغلقة متأخرة. انتظر وصولها قبل التحليل.'};
   // Structural levels are based on closed sampled bars only.
   const recent=m15.slice(-8);
   const support=Math.min(...recent.map(c=>c.low)), resistance=Math.max(...recent.map(c=>c.high));
