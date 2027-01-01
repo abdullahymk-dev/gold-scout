@@ -15,6 +15,19 @@ export function parseMinuteSeries(values,now=Date.now()) {
   for(let i=1;i<bars.length;i++)if(bars[i].time-bars[i-1].time!==60000)start=i;
   return bars.slice(start);
 }
+export function parsePeriodSeries(values,periodMinutes,now=Date.now()) {
+  if(!Array.isArray(values)||!Number.isInteger(periodMinutes)||periodMinutes<1)return [];
+  const width=periodMinutes*60000,bars=new Map();
+  for(const v of values){
+    const time=Date.parse(String(v.datetime).replace(' ','T').replace(/Z?$/,'Z'));
+    const [open,high,low,close]=[v.open,v.high,v.low,v.close].map(Number);
+    if(!Number.isFinite(time)||time%width!==0||time+width>now||
+      ![open,high,low,close].every(n=>Number.isFinite(n)&&n>0)||
+      high<Math.max(open,close)||low>Math.min(open,close))continue;
+    bars.set(time,{time,open,high,low,close});
+  }
+  return [...bars.values()].sort((a,b)=>a.time-b.time);
+}
 export function aggregateBars(minutes,period,now=Date.now()) {
   if(period===1)return minutes;
   const width=period*60000, groups=new Map();
@@ -35,6 +48,12 @@ export async function getMarket(apiKey,getJson,now=Date.now()) {
   const market=marketFromMinutes(parseMinuteSeries(data.values,now),now);
   if(!market.quote)return market;
   market.quoteInfo={status:'unavailable'};
+  try{
+    const historyParams=new URLSearchParams({symbol:'XAU/USD',interval:'4h',outputsize:'30',timezone:'UTC',apikey:apiKey});
+    const history=await getJson('https://api.twelvedata.com/time_series?'+historyParams);
+    const h4=parsePeriodSeries(history.values,240,now);
+    if(h4.length)market.bars.h4=h4;
+  }catch{/* Keep aggregated 4-hour bars when direct history is unavailable. */}
   const quoteParams=new URLSearchParams({symbol:'XAU/USD',interval:'1min',timezone:'UTC',apikey:apiKey});
   try{
     const latest=await getJson('https://api.twelvedata.com/quote?'+quoteParams);
