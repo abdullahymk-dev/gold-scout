@@ -1,4 +1,4 @@
-const intervals=[1,5,15,60];
+const intervals=[1,5,15,60,240];
 export function parseMinuteSeries(values,now=Date.now()) {
   if(!Array.isArray(values)) return [];
   const byTime=new Map();
@@ -28,7 +28,8 @@ export function aggregateBars(minutes,period,now=Date.now()) {
   return valid;
 }
 export async function getMarket(apiKey,getJson,now=Date.now()) {
-  const params=new URLSearchParams({symbol:'XAU/USD',interval:'1min',outputsize:'720',timezone:'UTC',apikey:apiKey});
+  // Keep enough 1-minute history for several closed 4-hour candles.
+  const params=new URLSearchParams({symbol:'XAU/USD',interval:'1min',outputsize:'5000',timezone:'UTC',apikey:apiKey});
   const data=await getJson('https://api.twelvedata.com/time_series?'+params);
   if(data.status==='error'||!Array.isArray(data.values))throw Error('Market data unavailable');
   const market=marketFromMinutes(parseMinuteSeries(data.values,now),now);
@@ -69,7 +70,7 @@ export function parseLatestQuote(data,now=Date.now()){
   return null;
 }
 export function marketFromMinutes(m1,now=Date.now()){
-  const bars=Object.fromEntries(intervals.map(n=>[({1:'m1',5:'m5',15:'m15',60:'h1'})[n],aggregateBars(m1,n,now)]));
+  const bars=Object.fromEntries(intervals.map(n=>[({1:'m1',5:'m5',15:'m15',60:'h1',240:'h4'})[n],aggregateBars(m1,n,now)]));
   const last=m1.at(-1);
   return {bars,quote:last?{time:last.time+60000,price:last.close,kind:'candle_close'}:null,
     points:m1.slice(-500).map(b=>({time:b.time+60000,price:b.close}))};

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseMinuteSeries,aggregateBars,getMarket,parseLatestQuote} from '../lib/market.mjs';
+import {parseMinuteSeries,aggregateBars,getMarket,parseLatestQuote,marketFromMinutes} from '../lib/market.mjs';
 test('minute series excludes open, invalid and disjoint bars',()=>{
   const now=Date.UTC(2026,11,30,12,0,30);
   const bar=minute=>({datetime:'2026-12-30 11:'+String(minute).padStart(2,'0')+':00',open:'3000',high:'3002',low:'2999',close:'3001'});
@@ -16,6 +16,15 @@ test('aggregation preserves OHLC and excludes partial periods',()=>{
   assert.equal(out.length,1);
   assert.deepEqual([out[0].open,out[0].high,out[0].low,out[0].close],[3000,3006,2999,3005]);
   assert.equal(aggregateBars(m,5,start+240000).length,0);
+});
+test('market builds complete four-hour candles from minute data',()=>{
+  const start=Date.UTC(2026,11,30,0,0);
+  const minutes=Array.from({length:480},(_,i)=>({time:start+i*60000,open:3000+i,
+    high:3002+i,low:2999+i,close:3001+i}));
+  const market=marketFromMinutes(minutes,start+480*60000);
+  assert.equal(market.bars.h4.length,2);
+  assert.deepEqual([market.bars.h4[0].open,market.bars.h4[0].close],[3000,3240]);
+  assert.equal(market.bars.h4[0].count,240);
 });
 test('provider failures are not converted into fabricated candles',async()=>{
   await assert.rejects(getMarket('test',async()=>({status:'error'})));
@@ -36,6 +45,7 @@ test('quote failure leaves a clearly marked candle close',async()=>{
   const now=Date.UTC(2026,11,30,12,0,30);
   const result=await getMarket('test',async url=>{
     if(url.includes('/quote?'))throw Error('unavailable');
+    assert.equal(new URL(url).searchParams.get('outputsize'),'5000');
     return {values:[{datetime:'2026-12-30 11:59:00',open:'3000',high:'3002',low:'2999',close:'3001'}]};
   },now);
   assert.equal(result.quote.kind,'candle_close');

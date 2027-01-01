@@ -21,7 +21,7 @@
       <div class="price" id="price" dir="ltr">—</div>
       <div class="muted" id="quoteTime">بانتظار بيانات السعر</div>
       <canvas id="chart" aria-label="رسم أسعار الذهب المرصودة"></canvas>
-      <div class="row chartFoot"><span>سعر فوري مرصود · USD</span><div class="tabs" dir="ltr"><button data-min="15">15m</button><button data-min="60" class="active">1h</button><button data-min="240">4h</button></div></div>
+      <div class="row chartFoot"><span>سعر فوري مرصود · USD</span><div class="tabs" dir="ltr"><button data-min="1">1m</button><button data-min="5">5m</button><button data-min="15">15m</button><button data-min="60" class="active">1h</button><button data-min="240">4h</button></div></div>
     </section>
     <section class="panel opportunity" aria-live="polite">
       <div class="row"><span class="eyebrow">حالة الفرصة</span><span id="statusBadge" class="badge">انتظار</span></div>
@@ -33,6 +33,7 @@
     <section class="panel">
       <div class="row"><h2>سيناريوهات الدخول المشروطة</h2><span id="scenarioStatus" class="muted">بانتظار التحديث</span></div>
       <p class="muted">يرجّح التطبيق الاتجاه من الشموع متعددة الأطر ويعرض السبب. مستويات الدخول تقديرية ومشروطة، ولا تُعد إشارة تنفيذ مؤكدة.</p>
+      <div id="timeframeBias" class="levelGrid" aria-label="اتجاه الشموع حسب الإطار الزمني"></div>
       <div id="scenarios"></div>
     </section>
     <section class="panel">
@@ -56,7 +57,7 @@
       <p id="message" class="muted" role="status"></p>
       <p class="muted">يُجلب التحليل عند طلبك فقط. لا توجد إشعارات أو مراقبة في الخلفية.</p>
       <p id="dataSource" class="muted">يجلب التطبيق بيانات السوق تلقائيًا عند طلب التحليل.</p>
-      <p class="muted">حد المخاطرة التقديري 1.50$ · لوت 0.01 · التنفيذ يدوي في MT5. السعر مستقل عن CFI وTradingView، وقد تختلف الأسعار والتكاليف. <span id="costNote">التكاليف تقديرية.</span></p>
+      <p class="muted">حد المخاطرة التقديري 1.50$ · لوت 0.01 · التنفيذ يدوي في MT5. الشموع من مزود بيانات السوق، وليست مستوردة من حساب TradingView. قد تختلف الأسعار والتكاليف. <span id="costNote">التكاليف تقديرية.</span></p>
       <a href="https://www.tradingview.com/chart/" target="_blank" rel="noopener">فتح رسم TradingView ↗</a>
     </section>
     <footer>مرصد الذهب · أدوات تحليل تعليمية · لا ضمان للأرباح</footer>

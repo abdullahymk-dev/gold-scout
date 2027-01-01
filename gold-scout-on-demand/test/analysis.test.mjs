@@ -75,8 +75,8 @@ test('FOMC decision calendar parsing',()=>{
 });
 test('signals respect news and risk limits',()=>{
   const now=Date.UTC(2026,11,30,12,0,10);
-  const start=Math.floor(now/3600000)*3600000-8*3600000;
-  const s=Array.from({length:8*120+1},(_,i)=>({time:start+i*30000,price:3000+i*0.015}));
+  const start=Math.floor(now/3600000)*3600000-36*3600000;
+  const s=Array.from({length:36*120+1},(_,i)=>({time:start+i*30000,price:3000+i*0.001}));
   const signal=analyze(s,{now,newsReady:true,cost:0.3});
   assert.equal(signal.status,'signal');
   assert.equal(signal.trade.side,'BUY');
@@ -87,8 +87,8 @@ test('signals respect news and risk limits',()=>{
 });
 test('sell targets and stop are oriented correctly',()=>{
   const now=Date.UTC(2026,11,30,12,0,10);
-  const start=Math.floor(now/3600000)*3600000-8*3600000;
-  const s=Array.from({length:8*120+1},(_,i)=>({time:start+i*30000,price:3100-i*0.015}));
+  const start=Math.floor(now/3600000)*3600000-36*3600000;
+  const s=Array.from({length:36*120+1},(_,i)=>({time:start+i*30000,price:3100-i*0.001}));
   const result=analyze(s,{now,newsReady:true});
   assert.equal(result.status,'signal');
   const t=result.trade;
@@ -96,6 +96,16 @@ test('sell targets and stop are oriented correctly',()=>{
   assert.ok(t.stop>t.entryHigh && t.entryLow>t.tp1 && t.tp1>t.tp2);
   assert.ok(t.risk<=1.5);
   assert.ok(Math.abs((t.stop-t.price)*2-(t.price-t.tp1))<1e-8);
+});
+test('direction reports all requested timeframes including four hours',()=>{
+  const trend=(minutes,count,step)=>Array.from({length:count},(_,i)=>({
+    time:i*minutes*60000,open:3000+i*step,close:3000+i*step+0.08,
+    high:3000+i*step+0.1,low:3000+i*step}));
+  const result=assessCandleDirection({m1:trend(1,8,0.02),m5:trend(5,8,0.03),
+    m15:trend(15,8,0.04),h1:trend(60,8,0.05),h4:trend(240,8,0.06)});
+  assert.equal(result.preferredSide,'BUY');
+  assert.deepEqual(Object.keys(result.timeframes),['m1','m5','m15','h1','h4']);
+  assert.equal(result.timeframes.h4.bias,'BUY');
 });
 test('missing most recent closed bar cannot reuse old signals',()=>{
   const now=Date.UTC(2026,11,30,12,0,10);

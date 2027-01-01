@@ -54,6 +54,13 @@ function render(){
     for(const [k,v] of [['منطقة الدخول',fmt(t.entryLow)+' – '+fmt(t.entryHigh)],['وقف الخسارة SL',fmt(t.stop)],['الهدف الأول TP1',fmt(t.tp1)],['الهدف الثاني TP2',fmt(t.tp2)],['مخاطرة تقديرية',fmt(t.risk)+' $'],['الصلاحية حتى',date(t.expires)]])tr.append(tile(k,v));
   }
   const scenarios=$('scenarios');scenarios.replaceChildren();
+  const bias=$('timeframeBias');bias.replaceChildren();
+  const timeframeLabels={m1:'1 دقيقة',m5:'5 دقائق',m15:'15 دقيقة',h1:'ساعة',h4:'4 ساعات'};
+  for(const [key,label] of Object.entries(timeframeLabels)){
+    const item=data.direction?.timeframes?.[key],side=item?.bias;
+    const value=side==='BUY'?'صاعد · شراء':side==='SELL'?'هابط · بيع':side==='neutral'?'محايد':'بيانات غير كافية';
+    bias.append(tile(label+(item?.bars!=null?' · '+item.bars+' شموع':''),value));
+  }
   const plans=data.scenarios||[];
   $('scenarioStatus').textContent=plans.length
     ? (data.direction?.preferredSide

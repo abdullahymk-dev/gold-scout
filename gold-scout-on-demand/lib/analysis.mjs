@@ -26,15 +26,18 @@ function candleVote(bars,weight){
   const threshold=Math.max(0.005,range*0.12);
   return Math.abs(delta)<threshold?0:Math.sign(delta)*weight;
 }
-export function assessCandleDirection({m1=[],m5=[],m15=[],h1=[]}={}){
-  const net=(candleVote(h1,3)||0)+(candleVote(m15,2)||0)+
-    (candleVote(m5,2)||0)+(candleVote(m1,1)||0);
-  const higher=[h1,m15].some(b=>b.length>=6);
+export function assessCandleDirection({m1=[],m5=[],m15=[],h1=[],h4=[]}={}){
+  const votes={m1:candleVote(m1,1),m5:candleVote(m5,2),m15:candleVote(m15,2),
+    h1:candleVote(h1,3),h4:candleVote(h4,4)};
+  const net=Object.values(votes).reduce((sum,vote)=>sum+(vote||0),0);
+  const higher=[h4,h1,m15].some(b=>b.length>=6);
   const preferredSide=higher&&Math.abs(net)>=2?(net>0?'BUY':'SELL'):null;
   const confidence=preferredSide?Math.min(90,50+Math.abs(net)*6):0;
   return {preferredSide,confidence,score:net,
+    timeframes:Object.fromEntries(Object.entries(votes).map(([name,vote])=>
+      [name,{bars:{m1,m5,m15,h1,h4}[name].length,bias:vote==null?'insufficient':vote>0?'BUY':vote<0?'SELL':'neutral'}])),
     reason:preferredSide
-      ? (preferredSide==='BUY'?'ميل صاعد':'ميل هابط')+' في الشموع المتاحة، مع ترجيح الأطر الأكبر.'
+      ? (preferredSide==='BUY'?'ميل صاعد':'ميل هابط')+' في الأطر المتاحة، مع وزن أكبر لأطر الساعة و4 ساعات.'
       : 'لا يوجد اتفاق كافٍ بين أطر الشموع لترجيح BUY أو SELL.'};
 }
 export function watchScenarios(m1,{now=Date.now(),fresh=false,cost=0.30,ounces=1,riskLimit=1.5,
@@ -67,10 +70,10 @@ export function watchScenarios(m1,{now=Date.now(),fresh=false,cost=0.30,ounces=1
   });
 }
 export function analyze(samples, {now=Date.now(), riskLimit=1.5, cost=0.30, ounces=1, newsReady=false, blocked=false}={}) {
-  const m1=candles(samples,1,now), m5=candles(samples,5,now), m15=candles(samples,15,now), h1=candles(samples,60,now);
-  return analyzeBars({m1,m5,m15,h1},samples.at(-1),{now,riskLimit,cost,ounces,newsReady,blocked});
+  const m1=candles(samples,1,now), m5=candles(samples,5,now), m15=candles(samples,15,now), h1=candles(samples,60,now), h4=candles(samples,240,now);
+  return analyzeBars({m1,m5,m15,h1,h4},samples.at(-1),{now,riskLimit,cost,ounces,newsReady,blocked});
 }
-export function analyzeBars({m1=[],m5=[],m15=[],h1=[]},last,
+export function analyzeBars({m1=[],m5=[],m15=[],h1=[],h4=[]},last,
   {now=Date.now(),riskLimit=1.5,cost=0.30,ounces=1,newsReady=false,blocked=false}={}) {
   const fresh=!!last && last.kind!=='candle_close' && now-last.time>=-10000 && now-last.time<=90000;
   const latestClosed=m1.at(-1)?.time+60000===Math.floor(now/60000)*60000;
@@ -91,22 +94,27 @@ export function analyzeBars({m1=[],m5=[],m15=[],h1=[]},last,
       limited:recent.length<levelSource.target,
       timeframeMinutes:levelSource.width/60000,sampleCount:recent.length};
   }
-  const direction=assessCandleDirection({m1,m5,m15,h1});
-  const base={status:'wait', fresh, counts:{m1:m1.length,m5:m5.length,m15:m15.length,h1:h1.length},
+  const direction=assessCandleDirection({m1,m5,m15,h1,h4});
+  const base={status:'wait', fresh, counts:{m1:m1.length,m5:m5.length,m15:m15.length,h1:h1.length,h4:h4.length},
     reason:'الشموع المتاحة غير كافية للتحليل أو توجد فجوات فيها', levels, trade:null,
     direction,scenarios:watchScenarios(m1,{now,fresh:fresh&&latestClosed,cost,ounces,riskLimit,direction})};
   if (!fresh) return {...base,status:'stale',reason:last?.kind==='candle_close'
     ? 'لم يؤكد المزود سعر الدقيقة الحالية. قد تكون البيانات متأخرة أو السوق مغلقًا.'
     : 'السعر غير حديث أو غير متاح'};
-  if (m1.length<8 || m5.length<12 || m15.length<8 || h1.length<6) return base;
+  if (m1.length<8 || m5.length<12 || m15.length<8 || h1.length<6 || h4.length<6) return base;
   if(!latestClosed || m5.at(-1).time+300000!==Math.floor(now/300000)*300000 ||
     m15.at(-1).time+900000!==Math.floor(now/900000)*900000 ||
-    h1.at(-1).time+3600000!==Math.floor(now/3600000)*3600000)
+    h1.at(-1).time+3600000!==Math.floor(now/3600000)*3600000 ||
+    h4.at(-1).time+14400000!==Math.floor(now/14400000)*14400000)
     return {...base,status:'watch',reason:'آخر شمعة دقيقة مغلقة متأخرة. انتظر وصولها قبل التحليل.'};
   const h=h1.slice(-6), f=m5.slice(-6);
-  const up=avg(h.slice(-3).map(c=>c.close))>avg(h.slice(0,3).map(c=>c.close)) &&
+  const up=direction.preferredSide==='BUY' && direction.timeframes.h4.bias==='BUY' &&
+    direction.timeframes.h1.bias==='BUY' && direction.timeframes.m15.bias==='BUY' &&
+    avg(h.slice(-3).map(c=>c.close))>avg(h.slice(0,3).map(c=>c.close)) &&
     avg(f.slice(-3).map(c=>c.close))>avg(f.slice(0,3).map(c=>c.close));
-  const down=avg(h.slice(-3).map(c=>c.close))<avg(h.slice(0,3).map(c=>c.close)) &&
+  const down=direction.preferredSide==='SELL' && direction.timeframes.h4.bias==='SELL' &&
+    direction.timeframes.h1.bias==='SELL' && direction.timeframes.m15.bias==='SELL' &&
+    avg(h.slice(-3).map(c=>c.close))<avg(h.slice(0,3).map(c=>c.close)) &&
     avg(f.slice(-3).map(c=>c.close))<avg(f.slice(0,3).map(c=>c.close));
   const trigger=m1.at(-1), prev=m1.slice(-4,-1);
   const buy=up && trigger.close>Math.max(...prev.map(c=>c.high));
