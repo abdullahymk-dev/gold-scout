@@ -18,6 +18,33 @@ export function candles(samples, minutes, now = Date.now()) {
   return valid.slice(start);
 }
 const avg = a => a.reduce((s,x)=>s+x,0)/a.length;
+// Conditional study levels, separate from confirmed trade signals.
+export function watchScenarios(m1,{now=Date.now(),fresh=false,cost=0.30,ounces=1,riskLimit=1.5}={}){
+  if(m1.length<8)return [];
+  const bars=m1.slice(-8);
+  if(bars.some((b,i)=>![b.time,b.high,b.low].every(Number.isFinite)||
+    b.high<b.low||(i>0&&b.time-bars[i-1].time!==60000)))return [];
+  const high=Math.max(...bars.slice(-3).map(b=>b.high));
+  const low=Math.min(...bars.slice(-3).map(b=>b.low));
+  const pad=Math.max(0.01,avg(bars.map(b=>b.high-b.low))*0.1);
+  const width=Math.max(0.01,Math.min(0.05,Math.floor(pad*100)/100));
+  const up=n=>Math.ceil((n-1e-9)*100)/100, down=n=>Math.floor((n+1e-9)*100)/100;
+  const asOf=bars.at(-1).time+60000;
+  const historical=!fresh||asOf!==Math.floor(now/60000)*60000;
+  return ['BUY','SELL'].map(side=>{
+    const buy=side==='BUY';
+    const entryLow=buy?up(high+0.01):down(low-0.01-width);
+    const entryHigh=buy?up(entryLow+width):down(low-0.01);
+    const stop=buy?down(Math.min(...bars.slice(-3).map(b=>b.low))-pad):
+      up(Math.max(...bars.slice(-3).map(b=>b.high))+pad);
+    const worst=buy?entryHigh:entryLow,distance=buy?worst-stop:stop-worst;
+    const risk=distance*ounces+cost;
+    return {side,entryLow,entryHigh,stop,
+      tp1:buy?up(worst+distance*2):down(worst-distance*2),
+      tp2:buy?up(worst+distance*3):down(worst-distance*3),
+      risk,riskWithinLimit:risk<=riskLimit,asOf,historical};
+  });
+}
 export function analyze(samples, {now=Date.now(), riskLimit=1.5, cost=0.30, ounces=1, newsReady=false, blocked=false}={}) {
   const m1=candles(samples,1,now), m5=candles(samples,5,now), m15=candles(samples,15,now), h1=candles(samples,60,now);
   return analyzeBars({m1,m5,m15,h1},samples.at(-1),{now,riskLimit,cost,ounces,newsReady,blocked});
@@ -44,7 +71,8 @@ export function analyzeBars({m1=[],m5=[],m15=[],h1=[]},last,
       timeframeMinutes:levelSource.width/60000,sampleCount:recent.length};
   }
   const base={status:'wait', fresh, counts:{m1:m1.length,m5:m5.length,m15:m15.length,h1:h1.length},
-    reason:'الشموع المتاحة غير كافية للتحليل أو توجد فجوات فيها', levels, trade:null};
+    reason:'الشموع المتاحة غير كافية للتحليل أو توجد فجوات فيها', levels, trade:null,
+    scenarios:watchScenarios(m1,{now,fresh:fresh&&latestClosed,cost,ounces,riskLimit})};
   if (!fresh) return {...base,status:'stale',reason:last?.kind==='candle_close'
     ? 'لم يؤكد المزود سعر الدقيقة الحالية. قد تكون البيانات متأخرة أو السوق مغلقًا.'
     : 'السعر غير حديث أو غير متاح'};

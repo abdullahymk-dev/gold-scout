@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyze,analyzeBars,candles} from '../lib/analysis.mjs';
+import {analyze,analyzeBars,candles,watchScenarios} from '../lib/analysis.mjs';
 import {marketFromMinutes} from '../lib/market.mjs';
 import {parseBls,parseFeed,parseFomc,newsBlocked} from '../lib/news.mjs';
 test('empty and stale prices never yield a signal',()=>{
@@ -31,6 +31,16 @@ test('limited history shows provisional levels without a trade',()=>{
   const result=analyzeBars(market.bars,{time:now,price:3001,kind:'stream_tick'},{now,newsReady:true});
   assert.ok(result.levels);assert.equal(result.levels.limited,true);
   assert.equal(result.trade,null);assert.notEqual(result.status,'signal');
+});
+test('conditional scenarios have directional stops, targets and risk limits',()=>{
+  const now=Date.UTC(2027,0,1,12),bars=Array.from({length:8},(_,i)=>({
+    time:now-(8-i)*60000,high:3000+i*0.01+0.1,low:3000+i*0.01}));
+  const [buy,sell]=watchScenarios(bars,{now,fresh:true});
+  assert.equal(buy.side,'BUY');assert.ok(buy.stop<buy.entryLow && buy.entryHigh<buy.tp1 && buy.tp1<buy.tp2);
+  assert.equal(sell.side,'SELL');assert.ok(sell.stop>sell.entryHigh && sell.entryLow>sell.tp1 && sell.tp1>sell.tp2);
+  assert.equal(buy.historical,false);
+  assert.equal(watchScenarios(bars,{now,fresh:false,cost:2})[0].riskWithinLimit,false);
+  assert.deepEqual(watchScenarios(bars.slice(1),{now}),[]);
 });
 test('candles exclude open bars and do not bridge gaps',()=>{
   const samples=[0,1,3,4].map(i=>({time:i*60000+1000,price:100+i}));

@@ -53,6 +53,23 @@ function render(){
     const t=data.trade;
     for(const [k,v] of [['منطقة الدخول',fmt(t.entryLow)+' – '+fmt(t.entryHigh)],['وقف الخسارة SL',fmt(t.stop)],['الهدف الأول TP1',fmt(t.tp1)],['الهدف الثاني TP2',fmt(t.tp2)],['مخاطرة تقديرية',fmt(t.risk)+' $'],['الصلاحية حتى',date(t.expires)]])tr.append(tile(k,v));
   }
+  const scenarios=$('scenarios');scenarios.replaceChildren();
+  const plans=data.scenarios||[];
+  $('scenarioStatus').textContent=plans.length
+    ? (plans[0].historical||!fresh?'تاريخية · ':'للمراقبة · ')+date(plans[0].asOf)
+    : 'شموع غير كافية';
+  if(status!=='signal')for(const p of plans){
+    const card=document.createElement('div');card.className='newsItem';
+    const title=document.createElement('strong');title.textContent=p.side==='BUY'?'شراء مشروط BUY':'بيع مشروط SELL';
+    const grid=document.createElement('div');grid.className='tradeGrid';
+    for(const [k,v] of [['نطاق الدخول المشروط',fmt(p.entryLow)+' – '+fmt(p.entryHigh)],
+      ['وقف الخسارة SL',fmt(p.stop)],['الهدف TP1',fmt(p.tp1)],['الهدف TP2',fmt(p.tp2)],
+      ['مخاطرة تقديرية عند أسوأ دخول',fmt(p.risk)+' $']])grid.append(tile(k,v));
+    const note=document.createElement('p');note.className='muted';
+    note.textContent=p.riskWithinLimit?'للمراقبة فقط. يلزم تأكيد السعر والشموع والأخبار.':
+      'تتجاوز المخاطرة المقدرة حد 1.50$. هذا السيناريو غير مؤهل للدخول.';
+    card.append(title,grid,note);scenarios.append(card);
+  }
   $('warmup').textContent='';
   const l=data.levels;
   $('levelStatus').textContent=l
@@ -104,6 +121,7 @@ $('refresh').onclick=async()=>{
     $('coverage').textContent='';$('newsStatus').textContent='غير متاح';
     $('aiStatus').textContent='غير متاح';$('aiSummary').textContent='تعذر تحديث الملخص.';$('aiCost').textContent='';
     $('trade').replaceChildren();$('trade').hidden=true;$('statusTitle').textContent='تعذر التحديث';
+    $('scenarios').replaceChildren();$('scenarioStatus').textContent='تعذر التحديث';
     $('statusBadge').textContent='غير متصل';$('reason').textContent='أعد المحاولة عند توفر الاتصال.';
     $('statusBadge').className='badge';$('connection').className='pill';
     $('connection').textContent='غير متصل';$('message').textContent='لم تصل بيانات جديدة.';draw();
