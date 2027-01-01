@@ -56,18 +56,25 @@ function render(){
   const scenarios=$('scenarios');scenarios.replaceChildren();
   const plans=data.scenarios||[];
   $('scenarioStatus').textContent=plans.length
-    ? (plans[0].historical||!fresh?'تاريخية · ':'للمراقبة · ')+date(plans[0].asOf)
+    ? (data.direction?.preferredSide
+      ? 'أفضلية الشموع: '+(data.direction.preferredSide==='BUY'?'شراء':'بيع')+
+        ' · قوة ترجيح حسابية '+data.direction.confidence+'% · '
+      : 'لا أفضلية واضحة · ')+
+      (plans[0].historical||!fresh?'تاريخية · ':'للمراقبة · ')+date(plans[0].asOf)
     : 'شموع غير كافية';
   if(status!=='signal')for(const p of plans){
     const card=document.createElement('div');card.className='newsItem';
-    const title=document.createElement('strong');title.textContent=p.side==='BUY'?'شراء مشروط BUY':'بيع مشروط SELL';
+    const title=document.createElement('strong');
+    title.textContent=(p.preferred?'الأفضل فنيًا · ':'')+
+      (p.side==='BUY'?'شراء مشروط BUY':'بيع مشروط SELL');
     const grid=document.createElement('div');grid.className='tradeGrid';
     for(const [k,v] of [['نطاق الدخول المشروط',fmt(p.entryLow)+' – '+fmt(p.entryHigh)],
       ['وقف الخسارة SL',fmt(p.stop)],['الهدف TP1',fmt(p.tp1)],['الهدف TP2',fmt(p.tp2)],
       ['مخاطرة تقديرية عند أسوأ دخول',fmt(p.risk)+' $']])grid.append(tile(k,v));
     const note=document.createElement('p');note.className='muted';
-    note.textContent=p.riskWithinLimit?'للمراقبة فقط. يلزم تأكيد السعر والشموع والأخبار.':
-      'تتجاوز المخاطرة المقدرة حد 1.50$. هذا السيناريو غير مؤهل للدخول.';
+    note.textContent=p.riskWithinLimit
+      ? p.directionReason+' للمراقبة فقط. يلزم تأكيد السعر والشموع والأخبار.'
+      : p.directionReason+' المخاطرة تتجاوز حد 1.50$. السيناريو غير مؤهل للدخول.';
     card.append(title,grid,note);scenarios.append(card);
   }
   $('warmup').textContent='';

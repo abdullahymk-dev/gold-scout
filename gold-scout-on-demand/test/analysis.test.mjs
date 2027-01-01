@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyze,analyzeBars,candles,watchScenarios} from '../lib/analysis.mjs';
+import {analyze,analyzeBars,candles,watchScenarios,assessCandleDirection} from '../lib/analysis.mjs';
 import {marketFromMinutes} from '../lib/market.mjs';
 import {parseBls,parseFeed,parseFomc,newsBlocked} from '../lib/news.mjs';
 test('empty and stale prices never yield a signal',()=>{
@@ -41,6 +41,15 @@ test('conditional scenarios have directional stops, targets and risk limits',()=
   assert.equal(buy.historical,false);
   assert.equal(watchScenarios(bars,{now,fresh:false,cost:2})[0].riskWithinLimit,false);
   assert.deepEqual(watchScenarios(bars.slice(1),{now}),[]);
+});
+test('candle direction prefers the aligned higher-timeframe scenario',()=>{
+  const trend=(count,step)=>Array.from({length:count},(_,i)=>({
+    time:i*60000,open:3000+i*step,close:3000+i*step+0.08,
+    high:3000+i*step+0.1,low:3000+i*step}));
+  const result=assessCandleDirection({h1:trend(8,0.2),m15:trend(8,0.1),m5:trend(8,0.06),m1:trend(8,0.02)});
+  assert.equal(result.preferredSide,'BUY');assert.ok(result.confidence>50);
+  const flat=trend(8,0);
+  assert.equal(assessCandleDirection({h1:flat,m15:flat,m5:flat,m1:flat}).preferredSide,null);
 });
 test('candles exclude open bars and do not bridge gaps',()=>{
   const samples=[0,1,3,4].map(i=>({time:i*60000+1000,price:100+i}));

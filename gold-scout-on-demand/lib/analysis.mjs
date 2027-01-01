@@ -19,7 +19,26 @@ export function candles(samples, minutes, now = Date.now()) {
 }
 const avg = a => a.reduce((s,x)=>s+x,0)/a.length;
 // Conditional study levels, separate from confirmed trade signals.
-export function watchScenarios(m1,{now=Date.now(),fresh=false,cost=0.30,ounces=1,riskLimit=1.5}={}){
+function candleVote(bars,weight){
+  if(bars.length<6)return null;
+  const six=bars.slice(-6),range=avg(six.map(b=>b.high-b.low));
+  const delta=avg(six.slice(3).map(b=>b.close))-avg(six.slice(0,3).map(b=>b.close));
+  const threshold=Math.max(0.005,range*0.12);
+  return Math.abs(delta)<threshold?0:Math.sign(delta)*weight;
+}
+export function assessCandleDirection({m1=[],m5=[],m15=[],h1=[]}={}){
+  const net=(candleVote(h1,3)||0)+(candleVote(m15,2)||0)+
+    (candleVote(m5,2)||0)+(candleVote(m1,1)||0);
+  const higher=[h1,m15].some(b=>b.length>=6);
+  const preferredSide=higher&&Math.abs(net)>=2?(net>0?'BUY':'SELL'):null;
+  const confidence=preferredSide?Math.min(90,50+Math.abs(net)*6):0;
+  return {preferredSide,confidence,score:net,
+    reason:preferredSide
+      ? (preferredSide==='BUY'?'ميل صاعد':'ميل هابط')+' في الشموع المتاحة، مع ترجيح الأطر الأكبر.'
+      : 'لا يوجد اتفاق كافٍ بين أطر الشموع لترجيح BUY أو SELL.'};
+}
+export function watchScenarios(m1,{now=Date.now(),fresh=false,cost=0.30,ounces=1,riskLimit=1.5,
+  direction={preferredSide:null,confidence:0,reason:'لا توجد بيانات كافية'}}={}){
   if(m1.length<8)return [];
   const bars=m1.slice(-8);
   if(bars.some((b,i)=>![b.time,b.high,b.low].every(Number.isFinite)||
@@ -42,7 +61,9 @@ export function watchScenarios(m1,{now=Date.now(),fresh=false,cost=0.30,ounces=1
     return {side,entryLow,entryHigh,stop,
       tp1:buy?up(worst+distance*2):down(worst-distance*2),
       tp2:buy?up(worst+distance*3):down(worst-distance*3),
-      risk,riskWithinLimit:risk<=riskLimit,asOf,historical};
+      risk,riskWithinLimit:risk<=riskLimit,asOf,historical,
+      preferred:direction.preferredSide===side,confidence:direction.confidence,
+      directionReason:direction.reason};
   });
 }
 export function analyze(samples, {now=Date.now(), riskLimit=1.5, cost=0.30, ounces=1, newsReady=false, blocked=false}={}) {
@@ -70,9 +91,10 @@ export function analyzeBars({m1=[],m5=[],m15=[],h1=[]},last,
       limited:recent.length<levelSource.target,
       timeframeMinutes:levelSource.width/60000,sampleCount:recent.length};
   }
+  const direction=assessCandleDirection({m1,m5,m15,h1});
   const base={status:'wait', fresh, counts:{m1:m1.length,m5:m5.length,m15:m15.length,h1:h1.length},
     reason:'الشموع المتاحة غير كافية للتحليل أو توجد فجوات فيها', levels, trade:null,
-    scenarios:watchScenarios(m1,{now,fresh:fresh&&latestClosed,cost,ounces,riskLimit})};
+    direction,scenarios:watchScenarios(m1,{now,fresh:fresh&&latestClosed,cost,ounces,riskLimit,direction})};
   if (!fresh) return {...base,status:'stale',reason:last?.kind==='candle_close'
     ? 'لم يؤكد المزود سعر الدقيقة الحالية. قد تكون البيانات متأخرة أو السوق مغلقًا.'
     : 'السعر غير حديث أو غير متاح'};
